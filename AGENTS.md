@@ -24,13 +24,14 @@
 
 ```text
 agent-speak/
-├── speak/                 # 可安裝的 Skill 來源目錄
-│   ├── agents/            # Codex UI metadata
-│   ├── SKILL.md           # 觸發條件與 Agent 執行流程
-│   ├── speak.ps1          # Windows 主控、播放與備援腳本
-│   ├── speak_stream.py    # Edge-TTS 串流播放器
-│   ├── tts_lexicon.py     # 讀音替換表載入（副本，正本在 media-toolkit）
-│   └── tts-lexicon.md     # 讀音替換表（副本，正本在 media-toolkit）
+├── skills/
+│   └── skills/speak/             # 可安裝的 Skill 來源目錄（全域技能，正本一律放 skills/）
+│       ├── agents/            # Codex UI metadata
+│       ├── SKILL.md           # 觸發條件與 Agent 執行流程
+│       ├── speak.ps1          # Windows 主控、播放與備援腳本
+│       ├── speak_stream.py    # Edge-TTS 串流播放器
+│       ├── tts_lexicon.py     # 讀音替換表載入（副本，正本在 media-toolkit）
+│       └── tts-lexicon.md     # 讀音替換表（副本，正本在 media-toolkit）
 ├── tests/                 # 不連網、不播放聲音的隔離測試
 ├── AGENTS.md              # 跨 Agent 專案藍圖
 ├── handoff.md             # 跨工作階段交接（本機檔，git 不追蹤，靠 GDrive 同步）
@@ -69,16 +70,16 @@ agent-speak/
 - 修改前先確認計畫，優先保留原有資料結構
 - 全域技能目錄、Git commit、push 與部署必須取得使用者授權；專案初始化請求僅授權本專案的初始化流程
 - 本專案 GitHub repo 為公開；commit 前必須掃描敏感資料與不應公開的素材
-- 四個 Agent 的安裝來源固定為 `speak/`，安裝名稱由 frontmatter `name: speak` 決定
+- 四個 Agent 的安裝來源固定為 `skills/speak/`，安裝名稱由 frontmatter `name: speak` 決定
 - 同步前先確認 Git 來源可信；同步後逐一比對檔案清單、SHA-256 與 UTF-8 BOM
 - **`speak.ps1` 必須用 `pwsh` 執行**。它是 UTF-8 無 BOM，Windows PowerShell 5.1 會以 ANSI 解讀，中文變亂碼、引號被吃掉，在 **parse 階段就失敗**（`Unexpected token ')'`、`The string is missing the terminator`），連 `-Check` 都跑不到。**看到這種語法錯誤是用錯直譯器，不是腳本壞掉**
 - **`pwsh` 可能是 winget 的 MSIX 版**，解析到 `AppData\Local\Microsoft\WindowsApps\pwsh.exe`，`C:\Program Files\PowerShell` 並不存在。一般沙箱看不到 `WindowsApps`，會**誤報 pwsh 未安裝**——那是假性缺少，不要重裝，實體在 `C:\Program Files\WindowsApps\Microsoft.PowerShell_*`
 - **不要把使用者提供的講稿直接插入 shell 命令字串**，一律寫成 UTF-8 暫存文字檔再用 `-File` 傳入
-- **讀音替換表自帶一份**：`speak/tts-lexicon.md`，跟技能一起安裝。`speak/tts-lexicon.md` 與 `speak/tts_lexicon.py` 的正本在 media-toolkit 的 `lexicon/tts-lexicon.md`，用它的 `sync/sync.py` 單向同步到六個 repo；本 repo 這份是副本，**不要就地改**（`python shared_check.py` 會抓出就地修改）；改完正本同步到本 repo 後，再用 `skill-sync` 更新安裝副本。`tts_lexicon.py` 只讀自帶那份（設了 `TTS_LEXICON` 就改讀它指的表），不再合併其他 repo 的表；不要 import 別的 repo 的程式。任何一份讀不到或壞掉都跳過，全部找不到必須安靜地照原文念（2026-10-20 前曾規定本技能不內建條目、只讀 media-short-film 那份，結果單獨安裝的人完全沒有替換，已廢止）
+- **讀音替換表自帶一份**：`skills/speak/tts-lexicon.md`，跟技能一起安裝。`skills/speak/tts-lexicon.md` 與 `skills/speak/tts_lexicon.py` 的正本在 media-toolkit 的 `lexicon/tts-lexicon.md`，用它的 `sync/sync.py` 單向同步到六個 repo；本 repo 這份是副本，**不要就地改**（`python shared_check.py` 會抓出就地修改）；改完正本同步到本 repo 後，再用 `skill-sync` 更新安裝副本。`tts_lexicon.py` 只讀自帶那份（設了 `TTS_LEXICON` 就改讀它指的表），不再合併其他 repo 的表；不要 import 別的 repo 的程式。任何一份讀不到或壞掉都跳過，全部找不到必須安靜地照原文念（2026-10-20 前曾規定本技能不內建條目、只讀 media-short-film 那份，結果單獨安裝的人完全沒有替換，已廢止）
 - **呼叫 Edge-TTS 一律用 `python -m edge_tts`，不要直接跑 pip 產生的 `edge-tts.exe`**：它沒有簽章，Windows 智慧型應用程式控制開啟時會被封鎖（錯誤碼 4551），pwsh 7.6 擷取輸出時還會誤報成 `StandardOutputEncoding is only supported when standard output is redirected`——看到這個錯誤是被封鎖，不是編碼問題
 - winget 裝完會改 PATH，**同一個 shell session 要重新載入環境變數**才找得到 `pwsh`／`ffplay`
 - **產出一律放 `output/`**：本專案產生的檔案或資料夾（成品、匯出、報表、生成圖、渲染等）預設放專案根目錄的 `output/`，不另開 `outputs/`、`exports/`、`generated/`、`out/` 之類的資料夾，方便找；`output/` 不進 git。部署工具指定的建置目錄（`dist/`、`build/`）不在此限
-- **共用工具只改正本（media-toolkit）**：根目錄 `shared-tools.lock.json` 列出的檔案（程式第一行是「副本：正本在 media-toolkit 的 …」）都是 media-toolkit 單向同步過來的副本，**不要在本專案就地改**。要改：到 `agents/media-toolkit/` 改正本並跑它的測試 → commit＋push → `python sync/sync.py --only agent-speak` → 回本專案跑測試、`git diff` 確認後再 commit；`speak/` 也裝在四個 Agent 的全域技能目錄，所以最後還要說「同步技能」交給 `skill-sync` 覆蓋全域副本。`python shared_check.py` 會抓出被就地改過或落後的副本；發現就地改動時，先把改動搬回正本再同步，不要直接覆蓋丟掉。
+- **共用工具只改正本（media-toolkit）**：根目錄 `shared-tools.lock.json` 列出的檔案（程式第一行是「副本：正本在 media-toolkit 的 …」）都是 media-toolkit 單向同步過來的副本，**不要在本專案就地改**。要改：到 `agents/media-toolkit/` 改正本並跑它的測試 → commit＋push → `python sync/sync.py --only agent-speak` → 回本專案跑測試、`git diff` 確認後再 commit；`skills/speak/` 也裝在四個 Agent 的全域技能目錄，所以最後還要說「同步技能」交給 `skill-sync` 覆蓋全域副本。`python shared_check.py` 會抓出被就地改過或落後的副本；發現就地改動時，先把改動搬回正本再同步，不要直接覆蓋丟掉。
 
 ## 全域技能同步狀態
 

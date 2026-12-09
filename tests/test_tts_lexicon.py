@@ -15,7 +15,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-SPEAK = Path(__file__).resolve().parents[1] / "speak"
+SPEAK = Path(__file__).resolve().parents[1] / "skills" / "speak"
 sys.path.insert(0, str(SPEAK))
 import tts_lexicon  # noqa: E402
 

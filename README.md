@@ -30,12 +30,12 @@ Codex 等 Agent 的沙箱可能看不到 WindowsApps 或使用者層 PATH；若�
 安裝後可先做不播放聲音的環境檢查：
 
 ```powershell
-pwsh -NoProfile -ExecutionPolicy Bypass -File ./speak/speak.ps1 -Check
+pwsh -NoProfile -ExecutionPolicy Bypass -File ./skills/speak/speak.ps1 -Check
 ```
 
 ## 安裝（可下載 ZIP，不一定要 git clone）
 
-把 `speak/` 資料夾整個複製到你所用工具的技能目錄：
+把 `skills/speak/` 資料夾整個複製到你所用工具的技能目錄：
 
 | Agent | 技能目錄 |
 |-------|---------|
@@ -50,13 +50,13 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File ./speak/speak.ps1 -Check
 
 ```powershell
 # 建議：從 UTF-8 文字檔安全讀取講稿
-pwsh -NoProfile -ExecutionPolicy Bypass -File ./speak/speak.ps1 -File ./講稿.txt
+pwsh -NoProfile -ExecutionPolicy Bypass -File ./skills/speak/speak.ps1 -File ./講稿.txt
 
 # 換聲音（任何 edge-tts 支援的 voice）
-pwsh -NoProfile -ExecutionPolicy Bypass -File ./speak/speak.ps1 -File ./講稿.txt -Voice zh-TW-HsiaoYuNeural
+pwsh -NoProfile -ExecutionPolicy Bypass -File ./skills/speak/speak.ps1 -File ./講稿.txt -Voice zh-TW-HsiaoYuNeural
 
 # 保留音檔（走整檔模式）
-pwsh -NoProfile -ExecutionPolicy Bypass -File ./speak/speak.ps1 -File ./講稿.txt -Out ./output/reply.mp3
+pwsh -NoProfile -ExecutionPolicy Bypass -File ./skills/speak/speak.ps1 -File ./講稿.txt -Out ./output/reply.mp3
 ```
 
 `-Text "固定文字"` 仍可供人工測試；Agent 處理任意使用者內容時應使用 `-File`，避免 shell 字元被誤解析。
@@ -65,7 +65,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File ./speak/speak.ps1 -File ./講稿.t
 
 ## 讀音替換表
 
-Edge-TTS 不能用 SSML 指定讀音，多音字與英文詞念錯只能改字。`speak/tts_lexicon.py` 在送進 Edge-TTS 前（串流與整檔兩層）套一份 Markdown 替換表：
+Edge-TTS 不能用 SSML 指定讀音，多音字與英文詞念錯只能改字。`skills/speak/tts_lexicon.py` 在送進 Edge-TTS 前（串流與整檔兩層）套一份 Markdown 替換表：
 
 ```markdown
 | 原文 | 改寫 | 說明 |
@@ -74,15 +74,15 @@ Edge-TTS 不能用 SSML 指定讀音，多音字與英文詞念錯只能改字�
 | GPT-4 | `GPT four` | 英文型號用英文念 |
 ```
 
-只讀表頭是「原文｜改寫」的表格；內容有 `|` 寫成 `\|`，反引號包住的格子會去掉反引號（用來標出前後空白）；長的原文先換，一次掃完不重複替換。技能**自帶一份** `speak/tts-lexicon.md`，安裝時跟著複製，單獨使用就有完整條目。這份表與 `tts_lexicon.py` 是副本，正本在 media-toolkit，由它單向同步過來。離線備援（SAPI／`say`）是別的引擎，照原文念。
+只讀表頭是「原文｜改寫」的表格；內容有 `|` 寫成 `\|`，反引號包住的格子會去掉反引號（用來標出前後空白）；長的原文先換，一次掃完不重複替換。技能**自帶一份** `skills/speak/tts-lexicon.md`，安裝時跟著複製，單獨使用就有完整條目。這份表與 `tts_lexicon.py` 是副本，正本在 media-toolkit，由它單向同步過來。離線備援（SAPI／`say`）是別的引擎，照原文念。
 
-找表順序：自帶的 `speak/tts-lexicon.md`（設了環境變數 `TTS_LEXICON` 就改讀它指的表）；讀不到或壞掉就照原文念。不再合併其他 repo 的表。
+找表順序：自帶的 `skills/speak/tts-lexicon.md`（設了環境變數 `TTS_LEXICON` 就改讀它指的表）；讀不到或壞掉就照原文念。不再合併其他 repo 的表。
 
 確認用了哪幾份表：
 
 ```powershell
-pwsh -NoProfile -ExecutionPolicy Bypass -File ./speak/speak.ps1 -Check   # 看 LEXICON= 一行
-python ./speak/tts_lexicon.py "奇數加一，GPT-4"                           # 試替換結果
+pwsh -NoProfile -ExecutionPolicy Bypass -File ./skills/speak/speak.ps1 -Check   # 看 LEXICON= 一行
+python ./skills/speak/tts_lexicon.py "奇數加一，GPT-4"                           # 試替換結果
 ```
 
 串流播放時設 `SPEAK_DEBUG=1` 也會在結果帶出用了哪份表。表每次執行只讀一次，載入約數毫秒，不影響首聲。
@@ -99,10 +99,10 @@ python ./speak/tts_lexicon.py "奇數加一，GPT-4"                           #
 
 ## 檔案
 
-- `speak/SKILL.md` — 技能說明（Agent 讀這份決定何時觸發、怎麼呼叫）
-- `speak/speak.ps1` — 主腳本（模式選擇＋備援鏈）
-- `speak/speak_stream.py` — Edge-TTS 串流播放器
-- `speak/tts_lexicon.py` — 讀音替換表載入與替換
+- `skills/speak/SKILL.md` — 技能說明（Agent 讀這份決定何時觸發、怎麼呼叫）
+- `skills/speak/speak.ps1` — 主腳本（模式選擇＋備援鏈）
+- `skills/speak/speak_stream.py` — Edge-TTS 串流播放器
+- `skills/speak/tts_lexicon.py` — 讀音替換表載入與替換
 
 ## 注意
 

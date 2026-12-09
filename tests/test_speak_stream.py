@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "speak" / "speak_stream.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "skills" / "speak" / "speak_stream.py"
 
 
 class FakeStdin:

@@ -3,7 +3,7 @@ param([string]$ProjectRoot)
 
 $ErrorActionPreference = "Stop"
 if (-not $ProjectRoot) { $ProjectRoot = Split-Path $PSScriptRoot -Parent }
-$scriptPath = Join-Path $ProjectRoot "speak/speak.ps1"
+$scriptPath = Join-Path $ProjectRoot "skills/speak/speak.ps1"
 $content = Get-Content -LiteralPath $scriptPath -Raw -Encoding UTF8
 
 $tokens = $null
@@ -40,7 +40,7 @@ New-Item -ItemType Directory -Force $tmpDir | Out-Null
 # 家目錄也暫時指到暫存資料夾（找不到雲端硬碟裡的那幾份）
 $isoSkill = Join-Path $tmpDir "skill"
 New-Item -ItemType Directory -Force $isoSkill | Out-Null
-Copy-Item -LiteralPath (Join-Path $ProjectRoot "speak/tts_lexicon.py") -Destination $isoSkill
+Copy-Item -LiteralPath (Join-Path $ProjectRoot "skills/speak/tts_lexicon.py") -Destination $isoSkill
 $LexiconScript = Join-Path $isoSkill "tts_lexicon.py"
 $savedLexicon = $env:TTS_LEXICON
 $savedUserProfile = $env:USERPROFILE
