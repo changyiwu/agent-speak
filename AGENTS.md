@@ -78,6 +78,7 @@ agent-speak/
 - **呼叫 Edge-TTS 一律用 `python -m edge_tts`，不要直接跑 pip 產生的 `edge-tts.exe`**：它沒有簽章，Windows 智慧型應用程式控制開啟時會被封鎖（錯誤碼 4551），pwsh 7.6 擷取輸出時還會誤報成 `StandardOutputEncoding is only supported when standard output is redirected`——看到這個錯誤是被封鎖，不是編碼問題
 - winget 裝完會改 PATH，**同一個 shell session 要重新載入環境變數**才找得到 `pwsh`／`ffplay`
 - **產出一律放 `output/`**：本專案產生的檔案或資料夾（成品、匯出、報表、生成圖、渲染等）預設放專案根目錄的 `output/`，不另開 `outputs/`、`exports/`、`generated/`、`out/` 之類的資料夾，方便找；`output/` 不進 git。部署工具指定的建置目錄（`dist/`、`build/`）不在此限
+- **共用工具只改正本（media-toolkit）**：根目錄 `shared-tools.lock.json` 列出的檔案（程式第一行是「副本：正本在 media-toolkit 的 …」）都是 media-toolkit 單向同步過來的副本，**不要在本專案就地改**。要改：到 `agents/media-toolkit/` 改正本並跑它的測試 → commit＋push → `python sync/sync.py --only agent-speak` → 回本專案跑測試、`git diff` 確認後再 commit；`speak/` 也裝在四個 Agent 的全域技能目錄，所以最後還要說「同步技能」交給 `skill-sync` 覆蓋全域副本。`python shared_check.py` 會抓出被就地改過或落後的副本；發現就地改動時，先把改動搬回正本再同步，不要直接覆蓋丟掉。
 
 ## 全域技能同步狀態
 
