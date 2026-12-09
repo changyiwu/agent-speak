@@ -1,7 +1,13 @@
-"""tts_lexicon.py 的隔離測試；只用暫存資料夾，不讀本機真正的表。"""
+"""speak 技能怎麼用 tts_lexicon.py 的隔離測試；只用暫存資料夾，不讀本機真正的表。
+
+tts_lexicon.py 是 media-toolkit 同步過來的副本，解析與找表規則的完整測試在 media-toolkit 的 tests/test_lexicon.py；
+這裡只測 speak 依賴的行為：自帶那份夠用、TTS_LEXICON 取代自帶、找不到或壞掉都照原文念不報錯、不再合併其他 repo 的表。
+"""
 
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import sys
 import tempfile
@@ -9,30 +15,18 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "speak"))
+SPEAK = Path(__file__).resolve().parents[1] / "speak"
+sys.path.insert(0, str(SPEAK))
 import tts_lexicon  # noqa: E402
 
 TABLE = r"""# 讀音替換表
-
-說明文字裡的表格不算：
-
-| 欄位 | 意思 |
-|---|---|
-| 奇數 | 不該被讀進來 |
-
-## 替換表
 
 | 原文 | 改寫 | 說明 |
 |:---|---:|---|
 | 奇數 | 基數 | 奇讀 jī |
 | 十一少一 | 十一少了一 | 少讀 shǎo |
 | GPT-4 | `GPT four` | 反引號標出空白 |
-| A\|B | A or B | 跳脫的直線 |
-| 少一 | 少壹 | 比十一少一短，不該先換 |
-| 基數 | 不該再換 | 換過的結果不會再被換 |
-| 壞掉的列 | | 改寫空白，跳過 |
-
-結尾段落
+| 壞掉的列 | | 改寫空白，容錯模式跳過 |
 """
 
 
@@ -42,120 +36,60 @@ def write(path: Path, text: str = TABLE) -> Path:
     return path
 
 
-class LexiconTests(unittest.TestCase):
+class SpeakLexiconTests(unittest.TestCase):
     def setUp(self) -> None:
         tts_lexicon._cache = None
         self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         env = {k: v for k, v in os.environ.items() if k != "TTS_LEXICON"}
         patcher = mock.patch.dict(os.environ, env, clear=True)
         patcher.start()
         self.addCleanup(patcher.stop)
-        self.addCleanup(self.tmp.cleanup)
+        err = contextlib.redirect_stderr(io.StringIO())
+        err.__enter__()
+        self.addCleanup(err.__exit__, None, None, None)
 
-    def test_parse_reads_only_lexicon_table(self) -> None:
-        table = tts_lexicon.parse(write(self.root / "t.md"))
-        self.assertEqual(table["奇數"], "基數")
-        self.assertEqual(table["GPT-4"], "GPT four")
-        self.assertEqual(table["A|B"], "A or B")
-        self.assertNotIn("壞掉的列", table)
-        self.assertEqual(len(table), 6)
-
-    def test_speakable_longest_first_single_pass(self) -> None:
-        table = tts_lexicon.parse(write(self.root / "t.md"))
-        out = tts_lexicon.speakable("奇數，十比十一少一，GPT-4，A|B", table)
-        self.assertEqual(out, "基數，十比十一少了一，GPT four，A or B")
-
-    def table(self, *rows: tuple[str, str]) -> str:
-        return "| 原文 | 改寫 | 說明 |\n|---|---|---|\n" + "".join(f"| {a} | {b} | |\n" for a, b in rows)
+    def test_shipped_table_parses(self) -> None:
+        self.assertGreater(len(tts_lexicon.parse(SPEAK / "tts-lexicon.md")), 0)
 
     def test_bundled_table_used_alone(self) -> None:
-        # 單獨下載本 repo、或只裝了技能：自帶那份就夠用
-        home = self.root / "home"
-        skill = home / ".claude" / "skills" / "speak"
+        skill = self.root / "home" / ".claude" / "skills" / "speak"
         own = write(skill / "tts-lexicon.md")
-        path, table, used = tts_lexicon.load(skill, home)
-        self.assertEqual(path, str(own))
-        self.assertEqual(used, [str(own)])
+        path, table, used = tts_lexicon.load(skill)
+        self.assertEqual((path, used), (str(own), [str(own)]))
         self.assertEqual(table["奇數"], "基數")
+        self.assertNotIn("壞掉的列", table)
+        self.assertEqual(tts_lexicon.speakable("奇數，十比十一少一，GPT-4", table), "基數，十比十一少了一，GPT four")
 
-    def test_merges_siblings_own_wins(self) -> None:
+    def test_other_repos_are_not_merged(self) -> None:
         agents = self.root / "agents"
         skill = agents / "agent-speak" / "speak"
-        own = write(skill / "tts-lexicon.md", self.table(("奇數", "自帶版")))
-        aivw = write(agents / "media-short-film" / "tts-lexicon.md", self.table(("奇數", "別份版"), ("只在別份", "x")))
-        path, table, used = tts_lexicon.load(skill, self.root / "home")
-        self.assertEqual(used, [str(aivw), str(own)])
-        self.assertEqual(table["奇數"], "自帶版")
-        self.assertEqual(table["只在別份"], "x")
+        write(skill / "tts-lexicon.md", "| 原文 | 改寫 |\n|---|---|\n| 奇數 | 自帶版 |\n")
+        write(agents / "media-short-film" / "tts-lexicon.md", "| 原文 | 改寫 |\n|---|---|\n| 只在別份 | x |\n")
+        _, table, _ = tts_lexicon.load(skill)
+        self.assertEqual(table, {"奇數": "自帶版"})
 
-    def test_walks_up_from_skill_dir_for_all_siblings(self) -> None:
-        agents = self.root / "agents"
-        skill = agents / "agent-speak" / "speak"
-        skill.mkdir(parents=True)
-        found = [write(agents / r / "tts-lexicon.md") for r in tts_lexicon.SIBLINGS]
-        self.assertEqual(tts_lexicon.find_all(skill, self.root / "home"), [str(f) for f in found])
-
-    def test_env_var_replaces_bundled_but_siblings_still_merge(self) -> None:
-        agents = self.root / "agents"
-        skill = agents / "agent-speak" / "speak"
-        write(skill / "tts-lexicon.md", self.table(("奇數", "自帶版")))
-        aivw = write(agents / "media-short-film" / "tts-lexicon.md", self.table(("只在別份", "x")))
-        env_table = write(self.root / "elsewhere" / "x.md", self.table(("奇數", "環境變數版")))
-        with mock.patch.dict(os.environ, {"TTS_LEXICON": str(env_table)}):
-            path, table, used = tts_lexicon.load(skill, self.root / "home")
-        self.assertEqual(used, [str(aivw), str(env_table)])
-        self.assertEqual(table["奇數"], "環境變數版")
-        self.assertEqual(path, str(env_table))
-
-    def test_env_var_pointing_nowhere_and_no_siblings_means_no_table(self) -> None:
-        skill = self.root / "agents" / "agent-speak" / "speak"
+    def test_env_var_replaces_bundled(self) -> None:
+        skill = self.root / "s" / "speak"
         write(skill / "tts-lexicon.md")
-        with mock.patch.dict(os.environ, {"TTS_LEXICON": str(self.root / "missing.md")}):
-            self.assertIsNone(tts_lexicon.find(skill, self.root / "home"))
-
-    def test_google_drive_default_under_home(self) -> None:
-        # 裝成全域技能時往上找不到，靠雲端硬碟位置找另外四份
-        home = self.root / "home"
-        skill = home / ".claude" / "skills" / "speak"
-        own = write(skill / "tts-lexicon.md")
-        aivw = write(home / "我的雲端硬碟" / "agents" / "media-short-film" / "tts-lexicon.md")
-        self.assertEqual(tts_lexicon.find_all(skill, home), [str(aivw), str(own)])
-
-    def test_macos_cloudstorage_default(self) -> None:
-        home = self.root / "home"
-        skill = home / ".claude" / "skills" / "speak"
-        avs = write(
-            home / "Library" / "CloudStorage" / "GoogleDrive-someone@example.com"
-            / "My Drive" / "agents" / "media-video-specs" / "tts-lexicon.md"
-        )
-        with mock.patch.object(sys, "platform", "darwin"):
-            self.assertEqual(tts_lexicon.find(skill, home), str(avs))
+        env_table = write(self.root / "elsewhere" / "x.md", "| 原文 | 改寫 |\n|---|---|\n| 奇數 | 環境變數版 |\n")
+        with mock.patch.dict(os.environ, {"TTS_LEXICON": str(env_table)}):
+            path, table, used = tts_lexicon.load(skill)
+        self.assertEqual((path, used, table["奇數"]), (str(env_table), [str(env_table)], "環境變數版"))
 
     def test_not_found_keeps_text(self) -> None:
-        home = self.root / "home"
-        path, table, used = tts_lexicon.load(home / ".claude" / "skills" / "speak", home)
+        path, table, used = tts_lexicon.load(self.root / "lonely" / "speak")
         self.assertIsNone(path)
         self.assertEqual((table, used), ({}, []))
         self.assertEqual(tts_lexicon.speakable("奇數", table), "奇數")
 
-    def test_unreadable_table_is_skipped_others_still_used(self) -> None:
-        agents = self.root / "agents"
-        skill = agents / "agent-speak" / "speak"
+    def test_unreadable_table_means_no_table(self) -> None:
+        skill = self.root / "s" / "speak"
         bad = skill / "tts-lexicon.md"
         bad.parent.mkdir(parents=True)
         bad.write_bytes(b"\xff\xfe\x00broken")
-        aivw = write(agents / "media-short-film" / "tts-lexicon.md")
-        path, table, used = tts_lexicon.load(skill, self.root / "home")
-        self.assertEqual(used, [str(aivw)])
-        self.assertEqual(table["奇數"], "基數")
-
-    def test_unreadable_only_table_means_no_table(self) -> None:
-        bad = self.root / "bad.md"
-        bad.write_bytes(b"\xff\xfe\x00broken")
-        skill = self.root / "lonely" / "speak"
-        with mock.patch.dict(os.environ, {"TTS_LEXICON": str(bad)}):
-            path, table, used = tts_lexicon.load(skill, self.root / "home")
+        path, table, _ = tts_lexicon.load(skill)
         self.assertIsNone(path)
         self.assertEqual(table, {})
 
