@@ -43,9 +43,9 @@ New-Item -ItemType Directory -Force $isoSkill | Out-Null
 Copy-Item -LiteralPath (Join-Path $ProjectRoot "skills/speak/tts_lexicon.py") -Destination $isoSkill
 $LexiconScript = Join-Path $isoSkill "tts_lexicon.py"
 $savedLexicon = $env:TTS_LEXICON
-$savedUserProfile = $env:USERPROFILE
+$savedUserProfile = $env:USERPROFILE   # platform-ok: 與 HOME 成對暫存／還原，macOS 上沒作用也無害
 $savedHome = $env:HOME
-$env:USERPROFILE = $tmpDir
+$env:USERPROFILE = $tmpDir   # platform-ok: 與 HOME 成對暫存／還原，macOS 上沒作用也無害
 $env:HOME = $tmpDir
 try {
   $lexicon = Join-Path $tmpDir "tts-lexicon.md"
@@ -76,7 +76,7 @@ try {
   } finally { $env:PATH = $savedPath }
 } finally {
   $env:TTS_LEXICON = $savedLexicon
-  $env:USERPROFILE = $savedUserProfile
+  $env:USERPROFILE = $savedUserProfile   # platform-ok: 與 HOME 成對暫存／還原，macOS 上沒作用也無害
   $env:HOME = $savedHome
   Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
 }
