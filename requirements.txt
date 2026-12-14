@@ -1,0 +1,6 @@
+# 本專案的程式匯入的第三方套件。
+# 沒有標籤的幾行要自己裝：python -m pip install -r requirements.txt
+# 方括號標籤的不用照這份裝，由標籤寫的地方提供（說明在各標籤上一行）。
+# 程式新增匯入時要登記在這裡；media-toolkit 的 sync/doctor.py 會對照程式的匯入，漏了會報。
+
+edge-tts
