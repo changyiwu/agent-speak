@@ -8,8 +8,8 @@
     },
     "skills/speak/tts-lexicon.md": {
       "source": "lexicon/tts-lexicon.md",
-      "commit": "e554efdbbba298df1623abaf05e7e2695bc37b70",
-      "sha256": "94411ff9d3973a975f55af8555db86e4a4a92c18fb0124e6a560d37ab45ecd79"
+      "commit": "4c031cf3dcc250b99d8595cf0aa1015406f4c06b",
+      "sha256": "20a5f42adb77945b76055487e908e01fe0ae1d677158b4b2326df856188c78b7"
     },
     "skills/speak/tts_lexicon.py": {
       "source": "lexicon/tts_lexicon.py",
