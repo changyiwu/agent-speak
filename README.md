@@ -11,7 +11,7 @@ Voice-reply skill for AI agents (Claude Code / Codex / OpenCode / Antigravity) �
 - 🪟 **行內無視窗**：ffplay/mpv 管道播放，不會跳出任何播放器視窗
 - 🛡️ **三層備援**：串流 → 整檔（WPF MediaPlayer／WMPlayer COM）→ 離線 Windows SAPI，斷網也出得了聲
 - 🗣️ 預設台灣中文小陳女聲 `zh-TW-HsiaoChenNeural`，一個參數換任何 Edge-TTS 聲音
-- 📖 **讀音替換表**：送進 Edge-TTS 前套技能自帶的 `tts-lexicon.md`（奇數 → 基數、GPT-4 → GPT four），同層其他 TTS repo 的同一份表也會一起讀；找不到表就照原文念
+- 📖 **讀音替換表**：送進 Edge-TTS 前套技能自帶的 `tts-lexicon.md`（奇數 → 基數、GPT-4 → GPT four）；找不到表就照原文念
 - 🤝 **四個 Agent 通用**：同一份技能資料夾，Claude Code、Codex、OpenCode、Antigravity 都能用
 
 ## 需求
@@ -76,9 +76,9 @@ Edge-TTS 不能用 SSML 指定讀音，多音字與英文詞念錯只能改字�
 
 只讀表頭是「原文｜改寫」的表格；內容有 `|` 寫成 `\|`，反引號包住的格子會去掉反引號（用來標出前後空白）；長的原文先換，一次掃完不重複替換。技能**自帶一份** `skills/speak/tts-lexicon.md`，安裝時跟著複製，單獨使用就有完整條目。這份表與 `tts_lexicon.py` 是副本，正本在 media-toolkit，由它單向同步過來。離線備援（SAPI／`say`）是別的引擎，照原文念。
 
-找表順序：自帶的 `skills/speak/tts-lexicon.md`（設了環境變數 `TTS_LEXICON` 就改讀它指的表）；讀不到或壞掉就照原文念。不再合併其他 repo 的表。
+找表順序：自帶的 `skills/speak/tts-lexicon.md`（設了環境變數 `TTS_LEXICON` 就改讀它指的表）；讀不到或壞掉就照原文念。
 
-確認用了哪幾份表：
+確認用了哪份表：
 
 ```powershell
 pwsh -NoProfile -ExecutionPolicy Bypass -File ./skills/speak/speak.ps1 -Check   # 看 LEXICON= 一行
@@ -103,6 +103,7 @@ python ./skills/speak/tts_lexicon.py "奇數加一，GPT-4"                     
 - `skills/speak/speak.ps1` — 主腳本（模式選擇＋備援鏈）
 - `skills/speak/speak_stream.py` — Edge-TTS 串流播放器
 - `skills/speak/tts_lexicon.py` — 讀音替換表載入與替換
+- `skills/speak/tts-lexicon.md` — 讀音替換表（技能自帶的一份）
 
 ## 注意
 
