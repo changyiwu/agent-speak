@@ -122,4 +122,4 @@ python -m unittest ./tests/test_speak_stream.py ./tests/test_tts_lexicon.py
 
 ## License
 
-MIT © 2026 mathruffian-dot（Sense Bar）
+MIT © 2026 changyiwu
