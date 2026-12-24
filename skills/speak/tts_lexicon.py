@@ -22,7 +22,7 @@
   lexicon_files(start=None) → 會讀的表（遠的在前）
   speakable(text, table=None) → 套用後的文字（table 省略時讀本專案的表，結果會快取）
   apply_lexicon(text, table) → (套用後的文字, 實際套用的 [(原文, 改寫)], 替換範圍 [(起, 迄)])
-  load(skill_dir=None, home=None) → (最近那份的路徑或 None, 表, 讀到的檔案)：容錯版，任何錯誤都不丟例外（speak 技能用）
+  load(skill_dir=None) → (最近那份的路徑或 None, 表, 讀到的檔案)：容錯版，任何錯誤都不丟例外（speak 技能用）
 """
 import json
 import os
@@ -34,7 +34,6 @@ from pathlib import Path
 NAME = "tts-lexicon.md"
 HEAD = ("原文", "改寫")
 HERE = Path(__file__).resolve().parent
-SIBLINGS = ()   # 舊版會合併其他 repo 的表；改由 media-toolkit 單向同步後各份相同，不再合併（保留名稱給舊程式）
 
 
 def _warn(msg):
@@ -178,7 +177,7 @@ def speakable(text, table=None):
 _cache = None
 
 
-def find_all(skill_dir=None, home=None):  # noqa: ARG001 —— home 保留給舊呼叫
+def find_all(skill_dir=None):
     """存在的表（字串路徑），遠的在前。"""
     try:
         return [str(f) for f in lexicon_files(script_dir=skill_dir)]
@@ -187,17 +186,17 @@ def find_all(skill_dir=None, home=None):  # noqa: ARG001 —— home 保留給�
         return []
 
 
-def find(skill_dir=None, home=None):
-    files = find_all(skill_dir, home)
+def find(skill_dir=None):
+    files = find_all(skill_dir)
     return files[-1] if files else None
 
 
-def load(skill_dir=None, home=None):
+def load(skill_dir=None):
     """回傳 (最近那份表的路徑或 None, 表, 實際讀到的表清單)；同一個行程只讀一次，任何錯誤都不丟例外。"""
     global _cache
     if _cache is None:
         table, used = {}, []
-        for p in find_all(skill_dir, home):
+        for p in find_all(skill_dir):
             try:
                 table.update(parse(p, strict=False))
                 used.append(p)

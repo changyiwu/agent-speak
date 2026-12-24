@@ -8,13 +8,13 @@
     },
     "skills/speak/tts-lexicon.md": {
       "source": "lexicon/tts-lexicon.md",
-      "commit": "4c031cf3dcc250b99d8595cf0aa1015406f4c06b",
-      "sha256": "20a5f42adb77945b76055487e908e01fe0ae1d677158b4b2326df856188c78b7"
+      "commit": "b8fdae78dfcf259f619cbd5c71990b01839a8b99",
+      "sha256": "a25aa23226898b9a8d276e9f9e8950942af240305e121fe746b99b2cda44a482"
     },
     "skills/speak/tts_lexicon.py": {
       "source": "lexicon/tts_lexicon.py",
-      "commit": "667226f00e2e127cd154e9745e2fbf2abbafbd2e",
-      "sha256": "a96aaec3d2d6b8418a67483969f94e7ab6928ef2aeb986ae69e95e80609ee704"
+      "commit": "b8fdae78dfcf259f619cbd5c71990b01839a8b99",
+      "sha256": "842187c2d3e5219496a7f993909c3d87b21bfe4a47a6ca0bbb4a5c4b56924a0d"
     }
   }
 }
