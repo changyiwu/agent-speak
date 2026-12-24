@@ -36,17 +36,9 @@ foreach ($name in "Get-PythonCommand", "Invoke-Lexicon", "Get-SpeakableText", "T
 $py = Get-PythonCommand
 $tmpDir = Join-Path ([IO.Path]::GetTempPath()) ("speak_test_{0}" -f [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force $tmpDir | Out-Null
-# 只讀測試給的表：把 tts_lexicon.py 複製到暫存資料夾（往上找不到另外三份同內容的表），
-# 家目錄也暫時指到暫存資料夾（找不到雲端硬碟裡的那幾份）
-$isoSkill = Join-Path $tmpDir "skill"
-New-Item -ItemType Directory -Force $isoSkill | Out-Null
-Copy-Item -LiteralPath (Join-Path $ProjectRoot "skills/speak/tts_lexicon.py") -Destination $isoSkill
-$LexiconScript = Join-Path $isoSkill "tts_lexicon.py"
+# 只讀測試給的表：用 TTS_LEXICON 取代技能自帶那份
+$LexiconScript = Join-Path $ProjectRoot "skills/speak/tts_lexicon.py"
 $savedLexicon = $env:TTS_LEXICON
-$savedUserProfile = $env:USERPROFILE   # platform-ok: 與 HOME 成對暫存／還原，macOS 上沒作用也無害
-$savedHome = $env:HOME
-$env:USERPROFILE = $tmpDir   # platform-ok: 與 HOME 成對暫存／還原，macOS 上沒作用也無害
-$env:HOME = $tmpDir
 try {
   $lexicon = Join-Path $tmpDir "tts-lexicon.md"
   [IO.File]::WriteAllText($lexicon, "| 原文 | 改寫 | 說明 |`n|---|---|---|`n| 奇數 | 基數 | |`n| GPT-4 | ``GPT four`` | |`n", [Text.UTF8Encoding]::new($false))
@@ -76,8 +68,6 @@ try {
   } finally { $env:PATH = $savedPath }
 } finally {
   $env:TTS_LEXICON = $savedLexicon
-  $env:USERPROFILE = $savedUserProfile   # platform-ok: 與 HOME 成對暫存／還原，macOS 上沒作用也無害
-  $env:HOME = $savedHome
   Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
 }
 

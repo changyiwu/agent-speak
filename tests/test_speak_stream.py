@@ -88,11 +88,11 @@ class SpeakStreamTests(unittest.TestCase):
                 return "mock-mpv"
             return None
 
-        # 讀音替換表一律指向測試給的檔（沒給就指向不存在的檔），不讀本機另外三份同內容的表
+        # 讀音替換表一律指向測試給的檔（沒給就指向不存在的檔）；
+        # 每次重新載入 tts_lexicon，免得上一項測試讀過的表留在模組的快取裡
         spec = importlib.util.spec_from_file_location("tts_lexicon", SCRIPT.parent / "tts_lexicon.py")
         lexicon_module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(lexicon_module)
-        lexicon_module.SIBLINGS = ()
         env = {"TTS_LEXICON": lexicon or os.path.join(tempfile.gettempdir(), "no-such-lexicon.md")}
         self.edge_module = edge_module
         with (
