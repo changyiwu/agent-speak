@@ -4,9 +4,10 @@ desktop.ini
 .env
 *.key
 credentials.*
-# 交接檔含電腦名等本機資訊，靠 GDrive 跨機同步，不進公開 repo
+# 交接檔含電腦名等本機資訊，靠 GDrive 跨機同步，不進 git
 handoff.md
 __pycache__/
+.pytest_cache/
 *.py[cod]
 *.mp3
 
